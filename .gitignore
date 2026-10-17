@@ -1,0 +1,16 @@
+# Files git should not save.
+
+# Operating system files
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Logs and temporary files
+*.log
+*.tmp
+
+# Node.js packages (in case you add some later)
+node_modules/
+
+# Claude Code's personal settings (the shared launch.json is kept)
+.claude/settings.local.json

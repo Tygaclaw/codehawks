@@ -1,0 +1,6 @@
+# Store text files with LF line endings in the repository.
+# Git converts them to your computer's usual line endings on checkout.
+* text=auto
+
+# Windows batch files need CRLF line endings to run reliably.
+*.bat text eol=crlf
