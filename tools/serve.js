@@ -35,7 +35,10 @@ const server = http.createServer((req, res) => {
   try { urlPath = decodeURIComponent(req.url.split("?")[0]); } catch (e) { /* bad URL */ }
   if (urlPath === "/") urlPath = "/index.html";
   const file = path.normalize(path.join(ROOT, urlPath));
-  if (!file.startsWith(ROOT)) {
+  // Only serve files inside the project, and never hidden ones like the .git folder.
+  const inside = file.startsWith(ROOT + path.sep);
+  const hidden = path.relative(ROOT, file).split(path.sep).some((part) => part.startsWith("."));
+  if (!inside || hidden) {
     res.writeHead(403);
     res.end("Forbidden");
     return;
@@ -56,20 +59,61 @@ function openBrowser(url) {
   exec(cmd, () => {});
 }
 
-function listen(port, triesLeft) {
-  server.once("error", (err) => {
-    if (err.code === "EADDRINUSE" && triesLeft > 0) listen(port + 1, triesLeft - 1);
-    else { console.error("Could not start the server:", err.message); process.exit(1); }
+// Is CodeHawks already running on this port? (For example, if
+// start.bat was double-clicked twice.) The browser saves your
+// progress separately for each address, so reusing the same
+// address keeps all your progress in one place.
+function isCodeHawks(port) {
+  return new Promise((resolve) => {
+    const req = http.get({ host: "127.0.0.1", port, path: "/", timeout: 1500 }, (res) => {
+      let body = "";
+      res.setEncoding("utf8");
+      res.on("data", (chunk) => { body += chunk; if (body.length > 4000) res.destroy(); });
+      res.on("close", () => resolve(/<title>CodeHawks/.test(body)));
+    });
+    req.on("timeout", () => req.destroy());
+    req.on("error", () => resolve(false));
   });
-  server.listen(port, "127.0.0.1", () => {
+}
+
+const FIRST_PORT = Number(process.env.PORT) || 1212;
+
+function listen(port, triesLeft) {
+  // Each try adds its own listeners, so remove the other one when a try
+  // ends. Otherwise a failed try's message would print later too.
+  const onError = async (err) => {
+    server.removeListener("listening", onListening);
+    if (err.code === "EADDRINUSE" && (await isCodeHawks(port))) {
+      const url = `http://127.0.0.1:${port}/`;
+      console.log("");
+      console.log(`  CodeHawks is already running at ${url}`);
+      if (process.argv.includes("--open")) { console.log("  Opening it in your browser."); openBrowser(url); }
+      console.log("");
+      setTimeout(() => process.exit(0), 4000); // time to read the message
+      return;
+    }
+    if (err.code === "EADDRINUSE" && triesLeft > 0) { listen(port + 1, triesLeft - 1); return; }
+    console.error("Could not start the server:", err.message);
+    process.exit(1);
+  };
+  const onListening = () => {
+    server.removeListener("error", onError);
     const url = `http://127.0.0.1:${port}/`;
     console.log("");
     console.log("  CodeHawks is running!");
     console.log(`  Open this in Chrome or Edge:  ${url}`);
     console.log("  Keep this window open while you play. Press Ctrl+C to stop.");
+    if (port !== FIRST_PORT) {
+      console.log("");
+      console.log(`  Note: another program is using port ${FIRST_PORT}, so this is a different address.`);
+      console.log("  Your browser saves progress separately for each address.");
+    }
     console.log("");
     if (process.argv.includes("--open")) openBrowser(url);
-  });
+  };
+  server.once("error", onError);
+  server.once("listening", onListening);
+  server.listen(port, "127.0.0.1");
 }
 
-listen(Number(process.env.PORT) || 1212, 10);
+listen(FIRST_PORT, 10);
