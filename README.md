@@ -6,6 +6,8 @@ CodeHawks is your own boot.dev-style coding school with an arcade football game 
 
 It's 100% free, runs on your computer, and needs no internet.
 
+**New here?** The [step-by-step guide](docs/GUIDE.md) walks you through opening CodeHawks, connecting your controller, and every tab.
+
 ---
 
 ## Start it
@@ -140,7 +142,8 @@ js/games/             the game engine, the 5 games, and "slots" (Your Build)
 js/views/             each screen (Home, Learn, Lesson, Practice Field, Play, ...)
 tools/serve.js        the tiny web server (Node.js)
 tools/check-lessons.js  tests every lesson automatically
-docs/                 research notes and the lesson-writing guide
+docs/                 the step-by-step guide, research notes, and the lesson-writing guide
+CLAUDE.md             notes for Claude, like saving every working change to GitHub
 ```
 
 A few interesting pieces:
